@@ -7,11 +7,15 @@ There are two separate problems in the code below.
 """
 from __future__ import annotations
 
+import hashlib
+
 
 def shard_key(parcel_id: str) -> str:
     # parcel ids look like "HCM-0042-0000137": depot - route - sequence
-    return parcel_id.split("-")[0]
+    # whole id: keying on the depot alone puts every parcel of a big depot on one worker
+    return parcel_id
 
 
 def shard_of(key: str, n: int) -> int:
-    return hash(key) % n
+    # str hash() is salted per process (PYTHONHASHSEED); md5 is the same in every process
+    return int(hashlib.md5(key.encode()).hexdigest(), 16) % n
