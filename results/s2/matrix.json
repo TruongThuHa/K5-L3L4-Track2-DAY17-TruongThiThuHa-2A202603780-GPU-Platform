@@ -1,0 +1,29 @@
+{
+  "n": 4,
+  "seconds": {
+    "w1/sequential": 2.698193710006308,
+    "w1/threads": 2.5965405009992537,
+    "w1/processes": 0.6873828340030741,
+    "w1/async": 2.4625922100021853,
+    "w2/sequential": 1.8201733749956475,
+    "w2/threads": 0.4882549169997219,
+    "w2/processes": 0.8204686259996379,
+    "w2/async": 1.8766125430047396,
+    "w3/sequential": 6.288733628003683,
+    "w3/threads": 1.6057037089994992,
+    "w3/processes": 1.6214966679981444,
+    "w3/async": 1.6130850839981576
+  },
+  "time": 1796142636.0081506,
+  "fingerprint": {
+    "python": "3.12.16",
+    "os": "Linux 6.8.0-149-generic",
+    "machine": "aarch64",
+    "cpu_count": 4,
+    "node_hash": "c857d09db23e",
+    "time": 1796142636.0090232,
+    "torch": null
+  },
+  "predictions_sha": "4c5992866277a13d",
+  "predictions_mtime": 1796142606.8668702
+}
