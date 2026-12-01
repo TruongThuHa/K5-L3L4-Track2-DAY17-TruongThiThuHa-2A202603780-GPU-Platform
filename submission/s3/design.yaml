@@ -1,0 +1,61 @@
+# Section 3 · machine-readable half of the design for TrueScholar (EDU-04).
+app:
+  name: "TrueScholar"
+  one_line: "Kho tri thức học thuật cho giảng viên và sinh viên VinUni: hỏi đáp có trích dẫn nguồn (RAG) trên tài liệu môn học"
+load:
+  peak_rps: 50
+  peak_to_avg: 5
+  slo_p95_ms: 3000
+  assumption_why: "100× người dùng ≈ 5,000 người; giờ cao điểm trước kỳ thi ~10% online cùng lúc, mỗi người hỏi ~1 câu/10 s → ~50 req/s; ngày thường thấp hơn ~5 lần"
+tiers:
+  - name: api
+    kind: Deployment
+    bound: io
+    load_share: 1.0
+    per_replica_rps: 40
+    target_util: 0.7
+    replicas_peak: 2
+    replicas_min: 2
+    latency_s: 0.05
+    in_flight: 2.5
+    cold_start_s: 5
+    scale_signal: concurrency
+    gpu: {type: none, per_replica: 0, sharing: none}
+  - name: embed-rerank
+    kind: Deployment
+    bound: gpu
+    load_share: 1.0
+    per_replica_rps: 200
+    target_util: 0.7
+    replicas_peak: 1
+    replicas_min: 1
+    latency_s: 0.03
+    in_flight: 1.5
+    cold_start_s: 30
+    scale_signal: queue_depth
+    gpu: {type: T4, per_replica: 1, sharing: dedicated}
+  - name: llm-answer
+    kind: managed
+    bound: io
+    load_share: 1.0
+    per_replica_rps: 5
+    target_util: 0.7
+    replicas_peak: 15
+    replicas_min: 2
+    latency_s: 2.5
+    in_flight: 125
+    cold_start_s: 0
+    scale_signal: concurrency
+    gpu: {type: none, per_replica: 0, sharing: none}
+evidence:
+  from_s1: {X_gpu_img_s: 4150.81653160974, T_cold_s: 0.6917152839999972}
+  from_s2: {queue_policy_p95_wait_s: 12, cpu_policy_p95_wait_s: 206}
+cost:
+  gpu_hour_usd: 0.35
+  gpu_hours_per_day_min: 24
+  gpu_hours_per_day_peak: 48
+  usd_per_1k_requests: 0.40
+failure_modes:
+  - {what: "Mùa thi: hàng đợi embed dài vì nhiều người cùng upload tài liệu mới", detect: "queue_depth của embed-rerank > 200 trong 1 phút", respond: "scale theo queue (không theo CPU), tách ingest tài liệu sang hàng đợi batch ưu tiên thấp"}
+  - {what: "LLM API bên ngoài bị rate-limit hoặc chậm, câu trả lời vượt SLO", detect: "tỉ lệ HTTP 429 > 2% hoặc p95 llm-answer > 3 s", respond: "giới hạn concurrency, retry có backoff, trả về đoạn trích nguồn kèm thông báo rõ thay vì câu trả lời sinh"}
+  - {what: "Model embedding mới deploy chưa load xong mà đã nhận request", detect: "readinessProbe fail, lỗi 5xx ngay sau rollout", respond: "readinessProbe chỉ pass khi model đã load; rollout maxUnavailable 0"}

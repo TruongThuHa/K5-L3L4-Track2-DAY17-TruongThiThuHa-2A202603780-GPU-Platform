@@ -1,0 +1,16 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: embed-rerank-queue
+spec:
+  scaleTargetRef:
+    name: embed-rerank
+  minReplicaCount: 1
+  maxReplicaCount: 4
+  cooldownPeriod: 120
+  triggers:
+    - type: redis
+      metadata:
+        address: redis.truescholar.svc:6379
+        listName: embed-jobs
+        listLength: "100"
